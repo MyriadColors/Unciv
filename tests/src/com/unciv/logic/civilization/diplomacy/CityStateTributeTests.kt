@@ -151,13 +151,13 @@ class CityStateTributeTests {
 
             if (ranked) {
                 val unitTile = game.getTile(if (withNearbyUnit) 2 else 6, 0)
-                game.addUnit("Giant Death Robot", demander, unitTile)
+                game.addUnit("Tank", demander, unitTile)
             }
             if (withProtector || !ranked) {
                 val rival = game.addCiv()
-                game.addUnit("Giant Death Robot", rival, game.getTile(-6, 0))
+                game.addUnit("Tank", rival, game.getTile(-6, 0))
                 if (withProtector) {
-                    game.addUnit("Giant Death Robot", rival, game.getTile(-7, 0))
+                    game.addUnit("Tank", rival, game.getTile(-7, 0))
                     cityState.diplomacyFunctions.makeCivilizationsMeet(rival)
                     cityState.getDiplomacyManager(rival)!!.diplomaticStatus = DiplomaticStatus.Protector
                 }
