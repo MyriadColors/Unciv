@@ -444,6 +444,15 @@ class CityStats(val city: City) {
                 }
                 newHappinessList["State Religion"] = stateRelHappiness
             }
+            if (city.presentReligions.isNotEmpty()) {
+                var perRelHappiness = 0f
+                city.forEachMatchingUnique(UniqueType.HappinessPerPresentReligion) { unique ->
+                    perRelHappiness += unique.params[0].toFloat()
+                }
+                if (perRelHappiness != 0f) {
+                    newHappinessList["Religions"] = perRelHappiness * city.presentReligions.size
+                }
+            }
         }
 
         // "[relativeAmount]% [Happiness]" scales the happiness this city produces, not its unhappiness (#16025)
