@@ -2,8 +2,7 @@ package com.unciv.logic.filter
 
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
-import com.unciv.logic.map.HexCoord
-import com.unciv.models.ruleset.Building
+import com.unciv.logic.map.GridCoord
 import com.unciv.models.ruleset.unique.Unique
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.testing.BaseTestRunner
@@ -25,7 +24,7 @@ class CityCivFilterTests {
         game = TestGame()
         game.makeHexagonalMap(6)
         civ = game.addCiv()
-        city = game.addCity(civ, game.getTile(HexCoord.Zero))
+        city = game.addCity(civ, game.getTile(GridCoord.Zero))
     }
 
     @Test
@@ -69,7 +68,7 @@ class CityCivFilterTests {
         val testCultureWithOtherBuilding = game.createBuilding("[+1 Culture] <in cities with a [hasFilter]>")
         val testFilterWithOtherBuilding = game.createBuilding("hasFilter <in cities with a [${testCultureBuilding.name}]>") // Note: This does not work with normal building filters. Only names and tags
         val testWonder = game.createBuilding()
-        testWonder.buildingType = Building.BuildingType.Wonder.text
+        testWonder.isWonder = true
         val buildingsToTest = listOf(testCultureBuilding, testFilterBuilding, testCultureWithOtherBuilding, testFilterWithOtherBuilding, testWonder)
         runTestParcours("", { filter: String ->
             buildingsToTest.count { it.matchesFilter(filter, city.state) }

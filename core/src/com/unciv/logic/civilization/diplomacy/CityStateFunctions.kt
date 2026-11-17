@@ -119,24 +119,18 @@ class CityStateFunctions(val civInfo: Civilization) {
     /** Gain a random great person from the city state */
     fun giveGreatPersonToPatron(receivingCiv: Civilization) {
         val csCapital = civInfo.getCapital() ?: return
-        val navalCities = receivingCiv.cities.filter { it.isNaval() }
 
-        // Great Prophets can't be gotten from CS; water Great People (e.g. Great Admiral) require a coastal city
+        // Great Prophets can't be gotten from CS
         val giftableUnits = civInfo.gameInfo.ruleset.units.values.filter { it.isGreatPerson
-                && !it.hasUnique(UniqueType.MayFoundReligion, GameContext.IgnoreConditionals)
-                && (!it.isWaterUnit || navalCities.isNotEmpty()) }
+                && !it.hasUnique(UniqueType.MayFoundReligion) }
         if (giftableUnits.isEmpty()) // For badly defined mods that don't have great people but do have the policy that makes city states grant them
             return
         val rng = civInfo.getDiplomacyManager(receivingCiv)!!.state.stateBasedRandom("CityStateFunctions.giveGreatPersonToPatron")
         val giftedUnit = giftableUnits.random(rng)
-        val city = if (giftedUnit.isWaterUnit) {
-            navalCities.minByOrNull { it.getCenterTile().aerialDistanceTo(csCapital.getCenterTile()) } ?: return
-        } else {
-            NextTurnAutomation.getForeignCityNearCapital(csCapital, receivingCiv)?.city ?: return
-        }
-        val placedUnit = receivingCiv.units.placeUnitNearTile(city.location.toHexCoord(), giftedUnit)
+        val city = NextTurnAutomation.getForeignCityNearCapital(csCapital, receivingCiv)?.city ?: return
+        val placedUnit = receivingCiv.units.placeUnitNearTile(city.location.toGridCoord(), giftedUnit)
             ?: return
-        val locations = LocationAction(placedUnit.getTile().position, csCapital.location.toHexCoord())
+        val locations = LocationAction(placedUnit.getTile().position, csCapital.location.toGridCoord())
         receivingCiv.addNotification( "[${civInfo.civName}] gave us a [${giftedUnit.name}] as a gift!", locations,
             NotificationCategory.Units, civInfo.civName, giftedUnit.name)
     }
@@ -144,12 +138,6 @@ class CityStateFunctions(val civInfo: Civilization) {
     fun giveMilitaryUnitToPatron(receivingCiv: Civilization) {
         val city = NextTurnAutomation.getForeignCityNearCapital(civInfo.getCapital(), receivingCiv)?.city ?: return
         val rng = civInfo.getDiplomacyManager(receivingCiv)!!.state.stateBasedRandom("CityStateFunctions.giveGreatPersonToPatron")
-        val relationship = civInfo.getDiplomacyManager(receivingCiv)!!.relationshipIgnoreAfraid()
-        val unitFilters = getMilitaryUnitBonuses(civInfo.cityStateType, relationship)
-            .filter { it.conditionalsApply(receivingCiv.state) }
-            .map { giftedUnitFilter(it) }
-            .toList()
-
         @Readonly
         fun giftableUniqueUnit(): BaseUnit? {
             val uniqueUnit = civInfo.gameInfo.ruleset.units[civInfo.cityStateUniqueUnit]
@@ -163,23 +151,19 @@ class CityStateFunctions(val civInfo: Civilization) {
         @Readonly
         fun randomGiftableUnit() =
                 city.cityConstructions.getConstructableUnits()
-                .filter { it.uniqueTo == null }
-                .filter { unit -> unitFilters.any { unit.matchesFilter(it, receivingCiv.state) } }
+                .filter { !it.isCivilian() && it.isLandUnit && it.uniqueTo == null }
                 // Does not make us go over any resource quota
                 .filter { unit -> unit.getResourceRequirementsPerTurn(receivingCiv.state).none {
                     it.value > 0 && receivingCiv.getResourceAmount(it.key) < it.value
                 } }
                 .toList().randomOrNull(rng)
 
-        // As in Civ V (CvMinorCivAI::DoSpawnUnit), only the ally gets the unique unit; friends get an ordinary one.
-        // If the ally has discovered the required tech and not the obsolete tech for our unique, always give them the unique
-        val isAlly = civInfo.allyCiv == receivingCiv
-        val uniqueUnit = if (isAlly) giftableUniqueUnit() else null
-        // Otherwise pick at random. That filter _can_ result in no candidates, if so, quit silently
-        val militaryUnit = uniqueUnit ?: randomGiftableUnit() ?: return
+        val militaryUnit = giftableUniqueUnit()
+            ?: randomGiftableUnit()
+            ?: return
 
         // placing the unit may fail - in that case stay quiet
-        val placedUnit = receivingCiv.units.placeUnitNearTile(city.location.toHexCoord(), militaryUnit.name) ?: return
+        val placedUnit = receivingCiv.units.placeUnitNearTile(city.location.toGridCoord(), militaryUnit.name) ?: return
 
         // The unit should have bonuses from Barracks, Alhambra etc as if it was built in the CS capital
         militaryUnit.addConstructionBonuses(placedUnit, civInfo.getCapital()!!.cityConstructions)
@@ -427,7 +411,7 @@ class CityStateFunctions(val civInfo: Civilization) {
             city.moveToCiv(otherCiv)
             city.isPuppet = true // Human players get a popup that allows them to annex instead
         }
-        civInfo.destroy(notificationLocation.toHexCoord())
+        civInfo.destroy(notificationLocation.toGridCoord())
     }
     
     fun hostileTakeover(otherCiv: Civilization) {
@@ -485,7 +469,7 @@ class CityStateFunctions(val civInfo: Civilization) {
             city.moveToCiv(otherCiv)
             city.isPuppet = true // Human players get a popup that allows them to annex instead
         }
-        civInfo.destroy(notificationLocation.toHexCoord())
+        civInfo.destroy(notificationLocation.toGridCoord())
     }
 
     @Readonly
@@ -626,7 +610,7 @@ class CityStateFunctions(val civInfo: Civilization) {
                 it.value.isCivilian() && it.value.isBuildable(civInfo)
         }
         if (buildableWorkerLikeUnits.isEmpty()) return  // Bad luck?
-        demandingCiv.units.placeUnitNearTile(civInfo.getCapital()!!.location.toHexCoord(), buildableWorkerLikeUnits.values.random(rng))
+        demandingCiv.units.placeUnitNearTile(civInfo.getCapital()!!.location.toGridCoord(), buildableWorkerLikeUnits.values.random(rng))
 
         civInfo.getDiplomacyManager(demandingCiv)!!.addInfluence(-50f)
         cityStateBullied(demandingCiv)
