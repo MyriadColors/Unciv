@@ -472,7 +472,6 @@ class CityStats(val city: City) {
                 }
             }
         }
-
         // "[relativeAmount]% [Happiness]" scales the happiness this city produces, not its unhappiness (#16025)
         val happinessPercentBonus = statPercentBonusTree.totalStats.happiness
         if (happinessPercentBonus != 0f)

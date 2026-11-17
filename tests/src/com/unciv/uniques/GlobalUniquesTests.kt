@@ -656,6 +656,7 @@ class GlobalUniquesTests {
     @Test
     fun statPercentBonusAppliesToCityHappiness() {
         val civInfo = game.addCiv()
+        game.ruleset.modOptions.useCiv4LocalHappiness = false
         val city = game.addCity(civInfo, game.getTile(GridCoord.Zero), true)
         city.cityConstructions.addBuilding(game.createBuilding("[+2 Happiness]"))
         city.cityStats.update()
