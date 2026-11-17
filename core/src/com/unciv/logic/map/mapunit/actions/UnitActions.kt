@@ -100,7 +100,8 @@ object UnitActions {
     private val actionTypeToMultiFunctions = linkedMapOf<UnitActionType, (unit: MapUnit, tile: Tile) -> Sequence<UnitAction>>(
         UnitActionType.Transform to UnitActionsFromUniques::getTransformActions,
         UnitActionType.CreateImprovement to UnitActionsFromUniques::getImprovementCreationActions,
-        UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions
+        UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions,
+        UnitActionType.Bombard to UnitActionsSiege::getBombardActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit, tile: Tile) {

@@ -551,8 +551,7 @@ object UnitAutomation {
                 .filter { it.getHealth() < it.getMaxHealth() }
                 .filter { city ->
                     city.getCenterTile().getExploredTilesInDistance(2).any { tile ->
-                        val enemyUnit = tile.militaryUnit
-                        enemyUnit != null && civ.isAtWarWith(enemyUnit.civ())
+                        tile.militaryUnits.any { enemyUnit -> civ.isAtWarWith(enemyUnit.civ()) }
                     }
                 }
 
