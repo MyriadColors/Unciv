@@ -89,7 +89,6 @@ object UnitActions {
         UnitActionType.ConductTradeMission to UnitActionsGreatPerson::getConductTradeMissionAction,
         UnitActionType.FoundReligion to UnitActionsReligion::getFoundReligionAction,
         UnitActionType.EnhanceReligion to UnitActionsReligion::getEnhanceReligionAction,
-        UnitActionType.SpreadReligion to UnitActionsReligion::getSpreadReligionAction,
         UnitActionType.RemoveHeresy to UnitActionsReligion::getRemoveHeresyAction,
         UnitActionType.AddInCapital to UnitActionsFromUniques::getAddInCapitalAction,
         UnitActionType.GiftUnit to UnitActions::getGiftAction,
@@ -101,7 +100,8 @@ object UnitActions {
         UnitActionType.Transform to UnitActionsFromUniques::getTransformActions,
         UnitActionType.CreateImprovement to UnitActionsFromUniques::getImprovementCreationActions,
         UnitActionType.TriggerUnique to UnitActionsFromUniques::getTriggerUniqueActions,
-        UnitActionType.Bombard to UnitActionsSiege::getBombardActions
+        UnitActionType.Bombard to UnitActionsSiege::getBombardActions,
+        UnitActionType.SpreadReligion to UnitActionsReligion::getSpreadReligionActions
     )
 
     private suspend fun SequenceScope<UnitAction>.addUnmappedUnitActions(unit: MapUnit, tile: Tile) {

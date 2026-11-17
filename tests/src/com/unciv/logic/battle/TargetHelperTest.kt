@@ -344,7 +344,7 @@ class TargetHelperTest {
     @Test
     fun `should get attackable tile in own territory when can only attack your tiles`() {
         // given
-        val attackFromTile = testGame.getTile(HexCoord.Zero)
+        val attackFromTile = testGame.getTile(GridCoord.Zero)
         val attackedTile = testGame.getTile(1,0)
         testGame.addCity(attackerCiv, attackFromTile)
         val attackerUnit = testGame.addDefaultMeleeUnitWithUniques(attackerCiv, attackFromTile, "Can only attack [your] tiles")
@@ -362,7 +362,7 @@ class TargetHelperTest {
     @Test
     fun `should get attackable tile in own territory when can only attack friendly tiles`() {
         // given
-        val attackFromTile = testGame.getTile(HexCoord.Zero)
+        val attackFromTile = testGame.getTile(GridCoord.Zero)
         val attackedTile = testGame.getTile(1,0)
         testGame.addCity(attackerCiv, attackFromTile)
         val attackerUnit = testGame.addDefaultMeleeUnitWithUniques(attackerCiv, attackFromTile, "Can only attack [Friendly] tiles")
@@ -382,7 +382,7 @@ class TargetHelperTest {
         // given
         val attackedTile = testGame.getTile(1,0)
         testGame.addCity(defenderCiv, testGame.getTile(2,0))
-        val attackerUnit = testGame.addDefaultMeleeUnitWithUniques(attackerCiv, testGame.getTile(HexCoord.Zero), "Can only attack [your] tiles")
+        val attackerUnit = testGame.addDefaultMeleeUnitWithUniques(attackerCiv, testGame.getTile(GridCoord.Zero), "Can only attack [your] tiles")
         testGame.addUnit("Warrior", defenderCiv, attackedTile)
 
         // when

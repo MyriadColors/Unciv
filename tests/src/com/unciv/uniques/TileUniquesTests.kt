@@ -47,12 +47,12 @@ class TileUniquesTests {
     fun revealTilesWithGenericResourceFilter() {
         game.makeHexagonalMap(3)
         val civInfo = game.addCiv()
-        val resourceTile = game.setTileTerrain(HexCoord(2, 0), Constants.plains)
+        val resourceTile = game.setTileTerrain(GridCoord(2, 0), Constants.plains)
         resourceTile.setTileResource("Wheat")
-        val emptyTile = game.setTileTerrain(HexCoord(-2, 0), Constants.plains)
+        val emptyTile = game.setTileTerrain(GridCoord(-2, 0), Constants.plains)
 
         val unique = Unique("Reveal up to [all] [resource] within a [3] tile radius")
-        UniqueTriggerActivation.triggerUnique(unique, civInfo, tile = game.getTile(HexCoord.Zero))
+        UniqueTriggerActivation.triggerUnique(unique, civInfo, tile = game.getTile(GridCoord.Zero))
 
         Assert.assertTrue("The resource tile should be revealed", resourceTile.isExplored(civInfo))
         Assert.assertFalse("A tile without a resource should stay hidden", emptyTile.isExplored(civInfo))

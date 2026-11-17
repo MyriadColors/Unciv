@@ -86,17 +86,35 @@ object UnitActionsReligion {
         return pressureAdded.toInt()
     }
 
-    internal fun getSpreadReligionAction(unit: MapUnit, tile: Tile): UnitAction? {
-        if (!unit.civ.religionManager.maySpreadReligionAtAll(unit)) return null
-        val city = tile.getCity() ?: return null
+    internal fun getSpreadReligionActions(unit: MapUnit, tile: Tile): Sequence<UnitAction> {
+        val city = tile.getCity() ?: return emptySequence()
+        if (unit.civ.isCiv4ReligionEnabled()) {
+            val civ4Uniques = UnitActionModifiers.getUsableUnitActionUniques(unit, UniqueType.CanSpreadCiv4Religion)
+            return civ4Uniques.mapNotNull { unique ->
+                val religionName = unique.params[0]
+                if (!unit.civ.civ4Religion.canSpreadReligionToCity(religionName, city)) return@mapNotNull null
+                val title = UnitActionModifiers.actionTextWithSideEffects("Spread [$religionName]", unique, unit)
+                UnitAction(
+                    UnitActionType.SpreadReligion,
+                    title = title,
+                    associatedUnique = unique,
+                    id = unique.text,
+                    action = {
+                        unit.civ.civ4Religion.spreadReligionToCity(religionName, city)
+                        UnitActionModifiers.activateSideEffects(unit, unique)
+                    }.takeIf { UnitActionModifiers.canActivateSideEffects(unit, unique) }
+                )
+            }
+        }
+        if (!unit.civ.religionManager.maySpreadReligionAtAll(unit)) return emptySequence()
 
         val newStyleUnique = UnitActionModifiers.getUsableUnitActionUniques(unit, UniqueType.CanSpreadReligion)
-            .firstOrNull() ?: return null
+            .firstOrNull() ?: return emptySequence()
 
         val title = UnitActionModifiers.actionTextWithSideEffects("Spread [${unit.getReligionDisplayName()!!}]",
             newStyleUnique, unit)
 
-        return UnitAction(
+        return sequenceOf(UnitAction(
             UnitActionType.SpreadReligion,
             title = title,
             associatedUnique = newStyleUnique,
@@ -126,7 +144,7 @@ object UnitActionsReligion {
 
             }.takeIf { unit.civ.religionManager.maySpreadReligionNow(unit)
                 && UnitActionModifiers.canActivateSideEffects(unit, newStyleUnique)}
-        )
+        ))
     }
 
     internal fun getRemoveHeresyAction(unit: MapUnit, tile: Tile): UnitAction? {
