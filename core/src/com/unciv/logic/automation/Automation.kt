@@ -34,7 +34,7 @@ object Automation {
     @Readonly
     fun rankTileForCityWork(tile: Tile, city: City): Float {
         val stats = tile.stats.getTileStats(city, city.civ)
-        return rankStatsForCityWork(stats, city, false)
+        return rankStatsForCityWork(stats, city, false, tile)
     }
 
     @Readonly
@@ -75,6 +75,8 @@ object Automation {
         val growthNullified: Boolean
         val growthMultiplier: Float
         val specialistHappinessBonus: Float
+        val foodHappinessMultiplier: Float
+        val healthMultiplier: Float
 
         init {
             var nullified = false
@@ -102,26 +104,47 @@ object Automation {
                     specHappiness -= unique.params[0].toFloat() / 100f
             }
             specialistHappinessBonus = specHappiness
+
+            val modOptions = city.civ.gameInfo.ruleset.modOptions
+            foodHappinessMultiplier = if (modOptions.useCiv4LocalHappiness) {
+                when {
+                    city.getAngryCitizens() > 0 -> 0f
+                    city.cityStats.happinessList.values.sum() <= 0f -> 0.5f
+                    else -> 1f
+                }
+            } else if (civHappiness < -8) 0f else 1f
+            healthMultiplier = if (modOptions.hasUnique(UniqueType.CityHealthMode) && city.getHealthBreakdown().netHealth < 0)
+                0.75f
+            else 1f
         }
 
         @Readonly
         fun getFoodModWeight(surplusFood: Float): Float {
-            if (civHappiness < -8) return 0f
-            if (isAI) return 1.5f
-            if (cityAIFocus == CityFocus.NoFocus) {
-                if (city.population.population < 5) return 2f
-                if (surplusFood > foodToNextPopThreshold) return 0.75f
-            }
-            return 1f
+            if (foodHappinessMultiplier == 0f) return 0f
+            val baseWeight = if (isAI) 1.5f
+            else if (cityAIFocus == CityFocus.NoFocus) {
+                when {
+                    city.population.population < 5 -> 2f
+                    surplusFood > foodToNextPopThreshold -> 0.75f
+                    else -> 1f
+                }
+            } else 1f
+            return baseWeight * foodHappinessMultiplier * healthMultiplier
         }
     }
 
     @Readonly
-    fun rankStatsForCityWork(stats: Stats, city: City, areWeRankingSpecialist: Boolean): Float =
-        rankStatsForCityWork(stats, CityWorkRankingContext(city), areWeRankingSpecialist)
+    fun rankStatsForCityWork(stats: Stats, city: City, areWeRankingSpecialist: Boolean, tile: Tile? = null): Float =
+        rankStatsForCityWork(stats, CityWorkRankingContext(city), areWeRankingSpecialist, tile)
 
     @Readonly
-    internal fun rankStatsForCityWork(stats: Stats, context: CityWorkRankingContext, areWeRankingSpecialist: Boolean): Float
+    internal fun rankStatsForCityWork(
+        stats: Stats,
+        context: CityWorkRankingContext,
+        areWeRankingSpecialist: Boolean,
+        tile: Tile? = null
+    ): Float
+
         = timeThis("Automation.rankStatsForCityWork") {
         val city = context.city
         val cityAIFocus = context.cityAIFocus
@@ -209,7 +232,14 @@ object Automation {
             yieldStats[stat] = currentStat * statMultiplier
         }
 
-        return yieldStats.sum()
+        var totalRank = yieldStats.sum()
+        if (!areWeRankingSpecialist && tile != null && !starving) {
+            val tileImprovement = tile.getUnpillagedTileImprovement()
+            if (tileImprovement != null && tileImprovement.hasUnique(UniqueType.ImprovementUpgradesAfterTurns, tile.stateThisTile)) {
+                totalRank += 12f
+            }
+        }
+        return totalRank
     }
 
     fun tryTrainMilitaryUnit(city: City) {
@@ -283,6 +313,15 @@ object Automation {
                 .maxBy { it.cost }
         }
         else { // randomize type of unit and take the strongest of its kind
+            val civ4StackCombat = city.civ.gameInfo.ruleset.modOptions.hasUnique(UniqueType.Civ4StackCombat)
+            if (civ4StackCombat) {
+                val ownMilitary = city.civ.units.getCivUnits().filter { it.baseUnit.isMilitary && it.baseUnit.isLandUnit }.toList()
+                val siegeCount = ownMilitary.count { it.baseUnit.isProbablySiegeUnit() }
+                val availableSiege = militaryUnits.filter { it.isLandUnit && it.isProbablySiegeUnit() }.toList()
+                if (availableSiege.isNotEmpty() && ownMilitary.size >= 3 && siegeCount * 4 < ownMilitary.size) {
+                    return availableSiege.maxBy { it.getForceEvaluation() }
+                }
+            }
             val bestUnitsForType = hashMapOf<String, BaseUnit>()
             for (unit in militaryUnits) {
                 if (bestUnitsForType[unit.unitType] == null

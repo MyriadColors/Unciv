@@ -16,7 +16,11 @@ import yairm210.purity.annotations.Readonly
 object ReligiousUnitAutomation {
 
     /** Tiles in [dangerousTiles] are never chosen as a destination, as for workers and settlers */
-    fun automateMissionary(unitView: MapUnitView, dangerousTiles: Set<TileView>) {
+    fun automateMissionary(unitView: MapUnitView, dangerousTiles: Set<TileView> = emptySet()) {
+        if (unitView.civ().isCiv4ReligionEnabled()) {
+            automateCiv4Missionary(unitView, dangerousTiles)
+            return
+        }
         if (unitView.religion != unitView.civ().getReligion()?.name || unitView.religion == null) {
             unitView.tryDisband()
             return
@@ -85,6 +89,61 @@ object ReligiousUnitAutomation {
         if (unitView.getTile() in city.getTiles()) {
             unitView.tryInvokeUnitAction(UnitActionType.SpreadReligion)
         }
+    }
+
+    private fun automateCiv4Missionary(unitView: MapUnitView, dangerousTiles: Set<TileView>) {
+        val civView = unitView.civ()
+        val spreadUnique = unitView.getMatchingUniques(UniqueType.CanSpreadCiv4Religion).firstOrNull() ?: return
+        val religionParam = spreadUnique.params[0]
+        val religionName = if (religionParam == "any") civView.getStateReligion() else religionParam
+        if (religionName == null) {
+            if (civView.hasUnique(UniqueType.NoStateReligion)) unitView.tryDisband()
+            return
+        }
+
+        val domesticTargets = civView.cities().filter {
+            religionName !in it.getPresentReligions()
+                && civView.canSpreadReligionToCity(religionName, it)
+        }
+        val unitTile = unitView.getTile()
+
+        @Readonly
+        fun isSafeReachableCity(city: ForeignCityView): Boolean {
+            val centerTile = city.getCenterTile()
+            return centerTile !in dangerousTiles
+                && (unitView.canMoveTo(centerTile) || centerTile == unitTile)
+                && unitView.canReach(centerTile)
+        }
+
+        val targetCity = if (domesticTargets.isNotEmpty()) {
+            domesticTargets.asSequence()
+                .sortedBy { it.getCenterTile().aerialDistanceTo(unitTile) }
+                .firstOrNull { isSafeReachableCity(it) }
+        } else {
+            civView.getKnownCivs().asSequence()
+                .filterNot { it.isAtWarWith(civView) }
+                .filter { otherCiv ->
+                    val diplo = civView.getDiplomacyManagerWith(otherCiv)
+                    diplo != null && (diplo.hasOpenBorders() || otherCiv.isCityState)
+                }
+                .flatMap { it.cities() }
+                .filter { foreignCity ->
+                    religionName !in foreignCity.getPresentReligions()
+                        && civView.canSpreadReligionToCity(religionName, foreignCity)
+                }
+                .sortedBy { it.getCenterTile().aerialDistanceTo(unitTile) }
+                .firstOrNull { isSafeReachableCity(it) }
+        } ?: return
+
+        val centerTile = targetCity.getCenterTile()
+        if (unitTile == centerTile) {
+            unitView.tryInvokeUnitAction(UnitActionType.SpreadReligion)
+            return
+        }
+
+        unitView.tryHeadTowards(centerTile)
+        if (unitView.getTile() == centerTile)
+            unitView.tryInvokeUnitAction(UnitActionType.SpreadReligion)
     }
 
     /** Estimate of [com.unciv.logic.city.managers.CityReligionManager.isProtectedByInquisitor] using data available */
