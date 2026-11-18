@@ -94,7 +94,7 @@ class CityStateFunctions(val civInfo: Civilization) {
         if (winner == null) {
             for (spy in spies) {
                 civInfo.getDiplomacyManager(spy.civInfo)!!.addInfluence(-5f)
-                spy.civInfo.addNotification("Your spy lost the election in [$capital]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
+                spy.civInfo.addNotification("Your spy lost the election in [$capital]!", capital.location, NotificationCategory.Espionage, NotificationIcons.Spy)
             }
             return
         }
@@ -106,7 +106,7 @@ class CityStateFunctions(val civInfo: Civilization) {
             val diplomacy = civInfo.getDiplomacyManager(civ)!!
             if (civ == winner) {
                 diplomacy.addInfluence(20f)
-                civ.addNotification("Your spy successfully rigged the election in [${civInfo.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
+                civ.addNotification("Your spy successfully rigged the election in [${civInfo.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcons.Spy)
                 continue
             }
             val currentInfluence = diplomacy.getInfluence()
@@ -114,10 +114,10 @@ class CityStateFunctions(val civInfo: Civilization) {
                 diplomacy.setInfluence((currentInfluence - 5f).coerceAtLeast(0f))
             }
             if (spies.any { it.civInfo == civ }) {
-                civ.addNotification("Your spy lost the election in [${civInfo.civName}] to [${winner.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
+                civ.addNotification("Your spy lost the election in [${civInfo.civName}] to [${winner.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcons.Spy)
             } else if (civ == allyCiv) {
                 // If the previous ally has no spy in the city then we should notify them
-                allyCiv.addNotification("The election in [${civInfo.civName}] was rigged by [${winner.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcon.Spy)
+                allyCiv.addNotification("The election in [${civInfo.civName}] was rigged by [${winner.civName}]!", capital.location, NotificationCategory.Espionage, NotificationIcons.Spy)
             }
         }
 
