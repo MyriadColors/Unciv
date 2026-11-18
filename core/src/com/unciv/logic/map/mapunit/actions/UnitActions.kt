@@ -81,7 +81,7 @@ object UnitActions {
         UnitActionType.SetUp to UnitActionsFromUniques::getSetupAction,
         UnitActionType.Guard to UnitActionsFromUniques::getGuardAction,
         UnitActionType.FoundCity to UnitActionsFromUniques::getFoundCityAction,
-        UnitActionType.Repair to UnitActionsFromUniques::getRepairAction,
+        UnitActionType.Repair to { unit, _ -> UnitActionsFromUniques.getRepairAction(unit) },
         UnitActionType.HurryResearch to UnitActionsGreatPerson::getHurryResearchAction,
         UnitActionType.HurryPolicy to UnitActionsGreatPerson::getHurryPolicyAction,
         UnitActionType.HurryWonder to UnitActionsGreatPerson::getHurryWonderAction,
@@ -89,10 +89,12 @@ object UnitActions {
         UnitActionType.ConductTradeMission to UnitActionsGreatPerson::getConductTradeMissionAction,
         UnitActionType.FoundReligion to UnitActionsReligion::getFoundReligionAction,
         UnitActionType.EnhanceReligion to UnitActionsReligion::getEnhanceReligionAction,
+
         UnitActionType.RemoveHeresy to UnitActionsReligion::getRemoveHeresyAction,
         UnitActionType.AddInCapital to UnitActionsFromUniques::getAddInCapitalAction,
         UnitActionType.GiftUnit to UnitActions::getGiftAction,
         UnitActionType.Pillage to UnitActionsPillage::getPillageAction
+
     )
 
     /** Action types that can yield several actions, e.g. one per matching unique */
