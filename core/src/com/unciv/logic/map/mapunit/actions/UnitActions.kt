@@ -81,7 +81,7 @@ object UnitActions {
         UnitActionType.SetUp to UnitActionsFromUniques::getSetupAction,
         UnitActionType.Guard to UnitActionsFromUniques::getGuardAction,
         UnitActionType.FoundCity to UnitActionsFromUniques::getFoundCityAction,
-        UnitActionType.Repair to { unit, _ -> UnitActionsFromUniques.getRepairAction(unit) },
+        UnitActionType.Repair to UnitActionsFromUniques::getRepairAction,
         UnitActionType.HurryResearch to UnitActionsGreatPerson::getHurryResearchAction,
         UnitActionType.HurryPolicy to UnitActionsGreatPerson::getHurryPolicyAction,
         UnitActionType.HurryWonder to UnitActionsGreatPerson::getHurryWonderAction,
@@ -182,7 +182,7 @@ object UnitActions {
         if (unit.health == 100) return
         yield(UnitAction(UnitActionType.FortifyUntilHealed,
             action = { unit.fortifyUntilHealed() }
-                .takeIf { !unit.isFortifyingUntilHealed() && unit.healingAmountForTile(tile) > 0 },
+                .takeIf { !unit.isFortifyingUntilHealed() && unit.getHealAmountForTile(tile) > 0 },
         ))
     }
 
@@ -197,7 +197,7 @@ object UnitActions {
         if (unit.health == 100) return
         yield(UnitAction(UnitActionType.SleepUntilHealed,
             action = { unit.action = UnitActionType.SleepUntilHealed.value }
-                .takeIf { !unit.isSleepingUntilHealed() && unit.healingAmountForTile(tile) > 0 }
+                .takeIf { !unit.isSleepingUntilHealed() && unit.getHealAmountForTile(tile) > 0 }
         ))
     }
 

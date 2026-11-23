@@ -524,7 +524,12 @@ class MapUnit : IsPartOfGameInfoSerialization {
         return getMatchingUniques(UniqueType.HealAdjacentUnits).sumOf { it.params[0].toInt() }
     }
 
-    @Readonly fun getHealAmountForCurrentTile() = healingAmountForTile(getTile(), noTerrainDamage = true)
+    @Readonly
+    fun getHealAmountForTile(tile: Tile) = healingAmountForTile(tile, noTerrainDamage = true)
+
+    @Readonly fun getHealAmountForCurrentTile() = getHealAmountForTile(getTile())
+
+    @Readonly fun canHealInCurrentTile() = getHealAmountForCurrentTile() > 0
 
     /** Returns the health points [MapUnit] will receive if healing on [tile] */
     @Readonly
