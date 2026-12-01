@@ -97,75 +97,9 @@ class CityStats(val city: City) {
     //region Pure Functions
 
     @Readonly
-    private fun isConnectedForTradeRoute(partner: City): Boolean {
-        val ownContinent = city.getCenterTile().getContinent()
-        val partnerContinent = partner.getCenterTile().getContinent()
-        val sameContinent = ownContinent >= 0 && ownContinent == partnerContinent
-        val bothCoastal = city.isCoastal() && partner.isCoastal()
-        if (sameContinent) {
-            val ownConnected = city.isCapital() || city.isConnectedToCapital()
-            val partnerConnected = partner.isCapital() || partner.isConnectedToCapital()
-            if (ownConnected && partnerConnected) return true
-            if (bothCoastal) return true
-            return false
-        }
-        // Overseas / intercontinental trade route requires both cities coastal and ocean-going trade capability
-        if (!bothCoastal) return false
-        return city.civ.tech.isResearched("Astronomy")
-    }
+    fun getTradeRouteSlots(): Int = CityTradeRouteCalculator.getTradeRouteSlots(city)
 
-    @Readonly
-    fun getTradeRouteSlots(): Int {
-        var slots = 1
-        city.forEachMatchingUnique(UniqueType.AdditionalTradeRoutes) { unique ->
-            if (city.matchesFilter(unique.params[1]))
-                slots += unique.params[0].toInt()
-        }
-        return slots.coerceAtLeast(1)
-    }
-
-    private fun getStatsFromTradeRoute(): Stats {
-        val stats = Stats()
-        val tradeSlots = getTradeRouteSlots()
-        val ownContinent = city.getCenterTile().getContinent()
-
-        fun routeYieldFor(partner: City): Float {
-            val baseYield = 1f + partner.population.population * 0.1f
-            var multiplier = 1f
-            if (partner.civ != city.civ) multiplier *= 2f
-            val partnerContinent = partner.getCenterTile().getContinent()
-            if (ownContinent >= 0 && partnerContinent >= 0 && ownContinent != partnerContinent) multiplier *= 2f
-            return baseYield * multiplier
-        }
-
-        val noForeignTradeRoutes = city.civ.hasUnique(UniqueType.NoForeignTradeRoutes)
-        val partnerCities = city.civ.gameInfo.civilizations
-            .filter { otherCiv ->
-                otherCiv.isAlive() && (otherCiv == city.civ ||
-                    (!noForeignTradeRoutes && !otherCiv.hasUnique(UniqueType.NoForeignTradeRoutes) &&
-                        city.civ.knows(otherCiv) && city.civ.getDiplomacyManager(otherCiv)?.hasOpenBorders == true))
-            }
-            .flatMap { it.cities }
-            .filter { it != city && isConnectedForTradeRoute(it) }
-            .sortedByDescending { routeYieldFor(it) }
-            .take(tradeSlots)
-
-        for (partner in partnerCities) {
-            stats.gold += routeYieldFor(partner)
-        }
-
-        city.forEachMatchingUnique(UniqueType.StatsFromTradeRoute) { unique ->
-            stats.add(unique.stats)
-        }
-        val percentageStats = Stats()
-        city.forEachMatchingUnique(UniqueType.StatPercentFromTradeRoutes) { unique ->
-            percentageStats[Stat.valueOf(unique.params[1])] += unique.params[0].toFloat()
-        }
-        for ((stat) in stats) {
-            stats[stat] *= percentageStats[stat].toPercent()
-        }
-        return stats
-    }
+    private fun getStatsFromTradeRoute(): Stats = CityTradeRouteCalculator.getStatsFromTradeRoute(city)
 
     @Readonly
     private fun getStatsFromProduction(production: Float): Stats? {
@@ -447,135 +381,16 @@ class CityStats(val city: City) {
     fun updateCityHappiness(statsFromBuildings: StatTreeNode,
                             statsFromSpecialists: Stats = getStatsFromSpecialists(city.population.getNewSpecialists()),
                             statsFromUniquesBySource: StatTreeNode = getStatsFromUniquesBySource()) {
-        val civInfo = city.civ
-        val newHappinessList = LinkedHashMap<String, Float>()
-        if (civInfo.gameInfo.ruleset.modOptions.useCiv4LocalHappiness) {
-            // Civ IV local happiness: 1 unhappy per citizen, base happy cap from difficulty,
-            // +1 per connected luxury resource, plus buildings/religions/uniques.
-            newHappinessList["Base"] = 4f
-            newHappinessList["Population"] = -city.population.population.toFloat()
-            if (city.whipAngerTurns > 0)
-                newHappinessList["Whip anger"] = -1f
-            if (city.draftAngerTurns > 0)
-                newHappinessList["Draft anger"] = -3f
-
-            val garrisonCount = city.getCenterTile().militaryUnits.size
-            if (garrisonCount > 0) {
-                var perGarrison = 0f
-                city.forEachMatchingUnique(UniqueType.HappinessPerGarrisonedUnit) { unique ->
-                    perGarrison += unique.params[0].toFloat()
-                }
-                if (perGarrison > 0f)
-                    newHappinessList["Military Police"] = garrisonCount * perGarrison
-            }
-
-            if (civInfo.warWeariness.isNotEmpty()) {
-                var activeWarWeariness = 0f
-                for ((enemyName, wwPoints) in civInfo.warWeariness) {
-                    val enemy = civInfo.gameInfo.getCivilizationOrNull(enemyName)
-                    if (enemy != null && civInfo.isAtWarWith(enemy))
-                        activeWarWeariness += wwPoints
-                }
-                if (activeWarWeariness > 0f) {
-                    var wwModifier = 1f
-                    city.forEachMatchingUnique(UniqueType.WarWearinessModifier) { unique ->
-                        wwModifier += unique.params[0].toFloat() / 100f
-                    }
-                    val clampedModifier = wwModifier.coerceAtLeast(0f)
-                    val wwUnhappiness = kotlin.math.floor(activeWarWeariness * city.population.population / 10f * clampedModifier)
-                    if (wwUnhappiness > 0f)
-                        newHappinessList["War Weariness"] = -wwUnhappiness
-                }
-            }
-
-            if (city.civ != city.foundingCivObject) {
-                val tileCulture = city.getCenterTile().tileCulture
-                val totalCulture = tileCulture.values.sum()
-                if (totalCulture > 0f) {
-                    val ownCulture = tileCulture[city.civ.civName] ?: 0f
-                    val foreignRatio = (totalCulture - ownCulture) / totalCulture
-                    val motherlandUnhappiness = kotlin.math.floor(foreignRatio * city.population.population * 0.5f)
-                    if (motherlandUnhappiness > 0f)
-                        newHappinessList["Yearn for Motherland"] = -motherlandUnhappiness
-                }
-            }
-
-            if (!civInfo.hasUnique(UniqueType.EmancipationUnhappinessPressure)) {
-                val otherMajorCivs = civInfo.gameInfo.civilizations.filter {
-                    it != civInfo && it.isMajorCiv && it.isAlive() && civInfo.knows(it)
-                }
-                if (otherMajorCivs.isNotEmpty()) {
-                    val emancipationCivs = otherMajorCivs.count { it.hasUnique(UniqueType.EmancipationUnhappinessPressure) }
-                    if (emancipationCivs > 0) {
-                        val ratio = emancipationCivs.toFloat() / otherMajorCivs.size
-                        val emancipationUnhappiness = kotlin.math.floor(ratio * city.population.population * 0.5f).coerceAtLeast(1f)
-                        newHappinessList["We demand Emancipation!"] = -emancipationUnhappiness
-                    }
-                }
-            }
-
-            val luxuryCount = civInfo.detailedCivResources
-                .count { it.resource.resourceType == com.unciv.models.ruleset.tile.ResourceType.Luxury && it.amount > 0 }
-            if (luxuryCount > 0)
-                newHappinessList["Luxury resources"] = luxuryCount.toFloat()
-        } else {
-            val cityUnhappinessPercent = city.getMatchingUniques(UniqueType.UnhappinessFromCitiesPercentage)
-                .sumOf { it.params[0].toInt() } / 100f
-            newHappinessList["Cities"] = -3f * 0.25f * (1f + cityUnhappinessPercent)
-
-            val specialists = city.population.getNewSpecialists().values.sum()
-            val normalPop = (city.population.population - specialists).coerceAtLeast(0)
-            val popUnhappinessPercent = city.getMatchingUniques(UniqueType.UnhappinessFromPopulationTypePercentageChange)
-                .filter { it.params[1] == "Population" || it.params[1] == "All" }
-                .sumOf { it.params[0].toInt() } / 100f
-            val specialistUnhappinessPercent = city.getMatchingUniques(UniqueType.UnhappinessFromPopulationTypePercentageChange)
-                .filter { it.params[1] == "Specialists" || it.params[1] == "Population" || it.params[1] == "All" }
-                .sumOf { it.params[0].toInt() } / 100f
-            newHappinessList["Population"] = -(normalPop * (1f + popUnhappinessPercent) + specialists * (1f + specialistUnhappinessPercent)) * 0.25f
-        }
-
-        val happinessFromSpecialists = statsFromSpecialists.happiness.toInt().toFloat()
-        if (happinessFromSpecialists > 0) newHappinessList["Specialists"] = happinessFromSpecialists
-
-        newHappinessList["Buildings"] = statsFromBuildings.totalStats.happiness.toInt().toFloat()
-
-        newHappinessList["Tile yields"] = statsFromTiles.happiness
-
-        val happinessBySource = statsFromUniquesBySource
-        for ((source, stats) in happinessBySource.children)
-            if (stats.totalStats.happiness != 0f) {
-                if (!newHappinessList.containsKey(source)) newHappinessList[source] = 0f
-                newHappinessList[source] = newHappinessList[source]!! + stats.totalStats.happiness
-            }
-
-        if (civInfo.isCiv4ReligionEnabled()) {
-            val stateReligion = civInfo.civ4Religion.stateReligion
-            if (stateReligion != null && stateReligion in city.presentReligions) {
-                var stateRelHappiness = 1f
-                city.forEachMatchingUnique(UniqueType.StateReligionHappiness) { unique ->
-                    stateRelHappiness += unique.params[0].toFloat()
-                }
-                newHappinessList["State Religion"] = stateRelHappiness
-            }
-            if (city.presentReligions.isNotEmpty()) {
-                var perRelHappiness = 0f
-                city.forEachMatchingUnique(UniqueType.HappinessPerPresentReligion) { unique ->
-                    perRelHappiness += unique.params[0].toFloat()
-                }
-                if (perRelHappiness != 0f) {
-                    newHappinessList["Religions"] = perRelHappiness * city.presentReligions.size
-                }
-            }
-        }
-        // "[relativeAmount]% [Happiness]" scales the happiness this city produces, not its unhappiness (#16025)
-        val happinessPercentBonus = statPercentBonusTree.totalStats.happiness
-        if (happinessPercentBonus != 0f)
-            for ((source, amount) in newHappinessList)
-                if (amount > 0f) newHappinessList[source] = amount * happinessPercentBonus.toPercent()
-
         // we don't want to modify the existing happiness list because that leads
         // to concurrency problems if we iterate on it while changing
-        happinessList = newHappinessList
+        happinessList = CityHappinessCalculator.calculateCityHappiness(
+            city,
+            statsFromBuildings,
+            statsFromSpecialists,
+            statsFromUniquesBySource,
+            statsFromTiles,
+            statPercentBonusTree.totalStats.happiness
+        )
     }
 
     @Readonly

@@ -178,63 +178,71 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
         for (button in buyButtonFactory.getBuyButtons(construction)) {
             buttonsTable.add(button).width(120f).padRight(10f)
         }
-        // priority buttons and remove button
-        val queue = cityView.constructions.constructionQueue
-        if (selectedQueueEntry in 0..<queue.size && queue.size > 1) {
-            val constructionName = queue[selectedQueueEntry]
-
-            val raiseButton = getRaisePriorityButton(selectedQueueEntry, constructionName)
-            raiseButton.setEnabled(cityScreen.canCityBeChanged() && selectedQueueEntry > 0)
-            buttonsTable.add(raiseButton).padRight(5f)
-
-            val lowerButton = getLowerPriorityButton(selectedQueueEntry, constructionName)
-            lowerButton.setEnabled(selectedQueueEntry != queue.lastIndex && cityScreen.canCityBeChanged())
-            buttonsTable.add(lowerButton).padRight(5f)
-
-            if (cityScreen.canCityBeChanged() && !queueExpander.isOpen && selectedQueueEntry in 1..4)
-                buttonsTable.add(getRemoveFromQueueButton(selectedQueueEntry)).padLeft(10f)
+        addQueuePriorityButtons()
+        if (cityScreen.canCityBeChanged()) {
+            addWhipButton()
+            addDraftButton()
         }
+    }
 
+    private fun addQueuePriorityButtons() {
+        val queue = cityView.constructions.constructionQueue
+        if (selectedQueueEntry !in 0..<queue.size || queue.size <= 1) return
+
+        val constructionName = queue[selectedQueueEntry]
+        val canChangeCity = cityScreen.canCityBeChanged()
+
+        val raiseButton = getRaisePriorityButton(selectedQueueEntry, constructionName)
+        raiseButton.setEnabled(canChangeCity && selectedQueueEntry > 0)
+        buttonsTable.add(raiseButton).padRight(5f)
+
+        val lowerButton = getLowerPriorityButton(selectedQueueEntry, constructionName)
+        lowerButton.setEnabled(selectedQueueEntry != queue.lastIndex && canChangeCity)
+        buttonsTable.add(lowerButton).padRight(5f)
+
+        if (canChangeCity && !queueExpander.isOpen && selectedQueueEntry in 1..4) {
+            buttonsTable.add(getRemoveFromQueueButton(selectedQueueEntry)).padLeft(10f)
+        }
+    }
+
+    private fun addWhipButton() {
         val constructions = cityView.constructions
         val currentConstruction = constructions.getConstruction(constructions.currentConstructionName())
-        if (cityScreen.canCityBeChanged() && currentConstruction is INonPerpetualConstruction &&
-            constructions.canWhipConstruction(currentConstruction)
-        ) {
-            val popCost = constructions.getWhipPopulationCost(currentConstruction)
-            val whipButton = "Whip (-$popCost Pop)".toTextButton()
-            whipButton.onClick {
-                Concurrency.run {
-                    val whipped = constructions.whipConstruction(currentConstruction)
-                    if (whipped) {
-                        launchOnGLThread {
-                            SoundPlayer.play(UncivSound.Chimes)
-                            cityScreen.updateAsync()
-                        }
-                    }
-                }
-            }
-            buttonsTable.add(whipButton).padLeft(5f)
-        }
+        if (currentConstruction !is INonPerpetualConstruction || !constructions.canWhipConstruction(currentConstruction)) return
 
-        if (cityScreen.canCityBeChanged() && constructions.canDraftUnit()) {
-            val draftUnit = constructions.getDraftableUnit()
-            if (draftUnit != null) {
-                val popCost = constructions.getDraftPopulationCost(draftUnit)
-                val draftButton = "Draft [${draftUnit.name}] (-$popCost Pop)".toTextButton()
-                draftButton.onClick {
-                    Concurrency.run {
-                        val drafted = constructions.draftUnit()
-                        if (drafted) {
-                            launchOnGLThread {
-                                SoundPlayer.play(UncivSound.Chimes)
-                                cityScreen.updateAsync()
-                            }
-                        }
+        val popCost = constructions.getWhipPopulationCost(currentConstruction)
+        val whipButton = "Whip (-$popCost Pop)".toTextButton()
+        whipButton.onClick {
+            Concurrency.run {
+                if (constructions.whipConstruction(currentConstruction)) {
+                    launchOnGLThread {
+                        SoundPlayer.play(UncivSound.Chimes)
+                        cityScreen.updateAsync()
                     }
                 }
-                buttonsTable.add(draftButton).padLeft(5f)
             }
         }
+        buttonsTable.add(whipButton).padLeft(5f)
+    }
+
+    private fun addDraftButton() {
+        val constructions = cityView.constructions
+        if (!constructions.canDraftUnit()) return
+        val draftUnit = constructions.getDraftableUnit() ?: return
+
+        val popCost = constructions.getDraftPopulationCost(draftUnit)
+        val draftButton = "Draft [${draftUnit.name}] (-$popCost Pop)".toTextButton()
+        draftButton.onClick {
+            Concurrency.run {
+                if (constructions.draftUnit()) {
+                    launchOnGLThread {
+                        SoundPlayer.play(UncivSound.Chimes)
+                        cityScreen.updateAsync()
+                    }
+                }
+            }
+        }
+        buttonsTable.add(draftButton).padLeft(5f)
     }
 
     private fun updateConstructionQueue() {

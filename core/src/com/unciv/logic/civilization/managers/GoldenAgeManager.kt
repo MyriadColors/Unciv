@@ -9,6 +9,7 @@ import com.unciv.logic.civilization.PopupAlert
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.ui.components.extensions.toPercent
+import yairm210.purity.annotations.LocalState
 import yairm210.purity.annotations.Readonly
 
 class GoldenAgeManager : IsPartOfGameInfoSerialization {
@@ -32,35 +33,51 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
     @Readonly fun getGreatPeopleRequiredForGoldenAge(): Int = goldenAgesTriggeredByGreatPeople + 1
 
     @Readonly
+    private fun isEligibleGoldenAgeGreatPerson(unit: com.unciv.logic.map.mapunit.MapUnit): Boolean =
+        unit.baseUnit.isGreatPerson && !unit.baseUnit.hasUnique(UniqueType.CanAttachAsWarlord)
+
+    @Readonly
+    private fun findDistinctGreatPeopleCandidates(
+        units: Sequence<com.unciv.logic.map.mapunit.MapUnit>,
+        primaryUnit: com.unciv.logic.map.mapunit.MapUnit,
+        seenTypes: Set<String>,
+        remaining: Int
+    ): List<com.unciv.logic.map.mapunit.MapUnit> {
+        @LocalState val found = ArrayList<com.unciv.logic.map.mapunit.MapUnit>()
+        @LocalState val localSeen = HashSet(seenTypes)
+        for (other in units) {
+            if (other == primaryUnit || other.civ != civInfo) continue
+            if (!isEligibleGoldenAgeGreatPerson(other)) continue
+            if (localSeen.add(other.baseUnit.name)) {
+                found.add(other)
+                if (found.size >= remaining) break
+            }
+        }
+        return found
+    }
+
+    @Readonly
     fun getDistinctGreatPeopleForGoldenAge(primaryUnit: com.unciv.logic.map.mapunit.MapUnit): List<com.unciv.logic.map.mapunit.MapUnit>? {
         val required = getGreatPeopleRequiredForGoldenAge()
-        if (!primaryUnit.baseUnit.isGreatPerson || primaryUnit.baseUnit.hasUnique(UniqueType.CanAttachAsWarlord)) return null
-        val chosen = ArrayList<com.unciv.logic.map.mapunit.MapUnit>()
-        val seenTypes = HashSet<String>()
+        if (!isEligibleGoldenAgeGreatPerson(primaryUnit)) return null
+        @LocalState val chosen = ArrayList<com.unciv.logic.map.mapunit.MapUnit>()
+        @LocalState val seenTypes = HashSet<String>()
         chosen.add(primaryUnit)
         seenTypes.add(primaryUnit.baseUnit.name)
         if (chosen.size >= required) return chosen
 
         // Prefer distinct Great People on the same tile first
-        for (other in primaryUnit.getTile().getUnits()) {
-            if (other == primaryUnit || other.civ != civInfo) continue
-            if (!other.baseUnit.isGreatPerson || other.baseUnit.hasUnique(UniqueType.CanAttachAsWarlord)) continue
-            if (seenTypes.add(other.baseUnit.name)) {
-                chosen.add(other)
-                if (chosen.size >= required) return chosen
-            }
+        for (candidate in findDistinctGreatPeopleCandidates(primaryUnit.getTile().getUnits(), primaryUnit, seenTypes, required - chosen.size)) {
+            chosen.add(candidate)
+            seenTypes.add(candidate.baseUnit.name)
         }
+        if (chosen.size >= required) return chosen
 
         // Fall back to distinct Great People elsewhere in the empire
-        for (other in civInfo.units.getCivUnits()) {
-            if (other == primaryUnit || other.getTile() == primaryUnit.getTile()) continue
-            if (!other.baseUnit.isGreatPerson || other.baseUnit.hasUnique(UniqueType.CanAttachAsWarlord)) continue
-            if (seenTypes.add(other.baseUnit.name)) {
-                chosen.add(other)
-                if (chosen.size >= required) return chosen
-            }
-        }
-        return null
+        val primaryTile = primaryUnit.getTile()
+        val empireUnits = civInfo.units.getCivUnits().filter { it.getTile() != primaryTile }
+        chosen.addAll(findDistinctGreatPeopleCandidates(empireUnits, primaryUnit, seenTypes, required - chosen.size))
+        return if (chosen.size >= required) chosen else null
     }
 
     @Readonly fun isGoldenAge(): Boolean = turnsLeftForCurrentGoldenAge > 0

@@ -154,31 +154,40 @@ class Milestone(val uniqueDescription: String, private val parentVictory: Victor
         Countables.getCountableAmount(params[1], GameContext(civInfo)) ?: 0
 
     @Readonly
+    private fun isSpaceshipArrived(civInfo: Civilization): Boolean {
+        val travelTurns = civInfo.victoryManager.getSpaceshipTravelTurns()
+        if (travelTurns <= 0) return true
+        val launchedTurn = civInfo.victoryManager.spaceshipLaunchedTurn
+        return launchedTurn >= 0 && (civInfo.gameInfo.turns - launchedTurn) >= travelTurns
+    }
+
+    @Readonly
+    private fun isCiv4DominationCompleted(civInfo: Civilization): Boolean {
+        val totalLand = civInfo.gameInfo.tileMap.tileList.count { it.isLand }.coerceAtLeast(1)
+        val ownedLand = civInfo.cities.sumOf { it.getTiles().count { t -> t.isLand } }
+        val totalPop = civInfo.gameInfo.getAliveMajorCivs().sumOf { c -> c.cities.sumOf { it.population.population } }.coerceAtLeast(1)
+        val ownedPop = civInfo.cities.sumOf { it.population.population }
+        return (ownedLand * 100 / totalLand) >= 64 && (ownedPop * 100 / totalPop) >= 50
+    }
+
+    @Readonly
+    private fun isWorldReligionCompleted(civInfo: Civilization): Boolean {
+        val ownReligion = civInfo.religionManager.religion ?: return false
+        return civInfo.gameInfo.isReligionEnabled() &&
+            civInfo.gameInfo.civilizations
+                .filter { it.isMajorCiv && it.isAlive() }
+                .all { it.religionManager.isMajorityReligionForCiv(ownReligion) }
+    }
+
+    @Readonly
     fun hasBeenCompletedBy(civInfo: Civilization): Boolean {
         return when (type!!) {
             MilestoneType.BuiltBuilding -> {
                 val built = civInfo.cities.any { it.cityConstructions.isBuilt(params[0]) }
-                if (!built) false
-                else if (params[0] == "Spaceship") {
-                    val travelTurns = civInfo.victoryManager.getSpaceshipTravelTurns()
-                    if (travelTurns <= 0) true
-                    else {
-                        val launchedTurn = civInfo.victoryManager.spaceshipLaunchedTurn
-                        launchedTurn >= 0 && (civInfo.gameInfo.turns - launchedTurn) >= travelTurns
-                    }
-                } else true
+                built && (params[0] != "Spaceship" || isSpaceshipArrived(civInfo))
             }
-            MilestoneType.AddedSSPartsInCapital -> {
-                if (getIncompleteSpaceshipParts(civInfo).isNotEmpty()) false
-                else {
-                    val travelTurns = civInfo.victoryManager.getSpaceshipTravelTurns()
-                    if (travelTurns <= 0) true
-                    else {
-                        val launchedTurn = civInfo.victoryManager.spaceshipLaunchedTurn
-                        launchedTurn >= 0 && (civInfo.gameInfo.turns - launchedTurn) >= travelTurns
-                    }
-                }
-            }
+            MilestoneType.AddedSSPartsInCapital ->
+                getIncompleteSpaceshipParts(civInfo).isEmpty() && isSpaceshipArrived(civInfo)
             MilestoneType.DestroyAllPlayers ->
                 civInfo.gameInfo.getAliveMajorCivs() == listOf(civInfo)
             MilestoneType.CaptureAllCapitals ->
@@ -187,13 +196,7 @@ class Milestone(val uniqueDescription: String, private val parentVictory: Victor
                 civInfo.policies.completedBranches.size >= params[0].toInt()
             MilestoneType.ThreeLegendaryCities ->
                 civInfo.cities.count { it.expansion.getCultureLevel() >= 6 } >= 3
-            MilestoneType.Civ4Domination -> {
-                val totalLand = civInfo.gameInfo.tileMap.tileList.count { it.isLand }.coerceAtLeast(1)
-                val ownedLand = civInfo.cities.sumOf { it.getTiles().count { t -> t.isLand } }
-                val totalPop = civInfo.gameInfo.getAliveMajorCivs().sumOf { c -> c.cities.sumOf { it.population.population } }.coerceAtLeast(1)
-                val ownedPop = civInfo.cities.sumOf { it.population.population }
-                (ownedLand * 100 / totalLand) >= 64 && (ownedPop * 100 / totalPop) >= 50
-            }
+            MilestoneType.Civ4Domination -> isCiv4DominationCompleted(civInfo)
             MilestoneType.HaveCountable -> getCountableDone(civInfo) >= getCountableToDo()
             MilestoneType.MoreCountableThanEachPlayer -> {
                 val relevantCivs = civInfo.gameInfo.civilizations.filter { getMoreCountableThanOtherCivRelevant(civInfo, it) }
@@ -207,15 +210,7 @@ class Milestone(val uniqueDescription: String, private val parentVictory: Victor
                 civInfo.gameInfo.turns >= civInfo.gameInfo.gameParameters.maxTurns
                 && civInfo == civInfo.gameInfo.getAliveMajorCivs().maxByOrNull { it.calculateTotalScore() }
             }
-            MilestoneType.WorldReligion -> {
-                civInfo.gameInfo.isReligionEnabled()
-                        && civInfo.religionManager.religion != null
-                        && civInfo.gameInfo.civilizations
-                    .filter { it.isMajorCiv && it.isAlive() }
-                    .all {
-                        it.religionManager.isMajorityReligionForCiv(civInfo.religionManager.religion!!)
-                    }
-            }
+            MilestoneType.WorldReligion -> isWorldReligionCompleted(civInfo)
         }
     }
 
