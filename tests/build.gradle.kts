@@ -67,6 +67,21 @@ tasks {
         if (System.getProperty("os.name").startsWith("Mac"))
             jvmArgs("-XstartOnFirstThread", "-Djava.awt.headless=true")
     }
+
+    register<JavaExec>("fasterUiDev") {
+        group = "application"
+        description = "Run FasterUIDevelopment UI sandbox"
+        mainClass.set("com.unciv.dev.FasterUIDevelopment")
+        classpath = sourceSets["test"].runtimeClasspath
+        workingDir = file("../android/assets")
+        jvmArgs(
+            "-Xmx2048m",
+            "-Xms256m",
+            "-XX:MaxMetaspaceSize=256m",
+            "--enable-native-access=ALL-UNNAMED",
+            "--sun-misc-unsafe-memory-access=allow"
+        )
+    }
 }
 
 sourceSets {

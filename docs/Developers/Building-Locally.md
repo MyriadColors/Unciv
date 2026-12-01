@@ -75,6 +75,19 @@ Unciv uses Gradle 8.11.1 and the Android Gradle Plugin 8.9.1. Can check in File 
 
 If the terminal returns `Permission denied` or `Command not found` on Mac/Linux, run `chmod +x ./gradlew` first. *This is a one-time procedure.*
 
+### Cross-platform launcher (optional)
+
+With Python 3 installed, use the same launcher on Windows and Linux:
+
+```text
+python build.py :desktop:dist
+python build.py :android:assembleDebug
+```
+
+Use `python3` if your system does not provide `python`. The launcher forwards task names and options to the existing Gradle wrapper. The Android task still needs the Android SDK. On Windows, use `gradlew.bat` directly if you need to pass an argument containing a literal double quote, percent sign, or line break.
+
+### Troubleshooting
+
 If you get an error that Android SDK folder wasn't found, install it by running:
 
 `sudo apt update && sudo apt install android-sdk` (Debian, Ubuntu, Mint etc.)
