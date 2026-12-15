@@ -1306,6 +1306,20 @@ Simple unique parameters are explained by mouseover. Complex parameters are expl
 
 	Applicable to: Global, Tech, Civic, Building
 
+??? example  "No distance maintenance in cities"
+	Applicable to: Global, Civic
+
+??? example  "No foreign trade routes"
+	Applicable to: Global, Civic
+
+??? example  "Unlimited [specialist] specialists"
+	Example: "Unlimited [Merchant] specialists"
+
+	Applicable to: Global, Civic
+
+??? example  "Causes unhappiness in civilizations without this civic"
+	Applicable to: Global, Civic
+
 ??? example  "Farms spread irrigation"
 	Applicable to: Global, Tech
 
@@ -1557,6 +1571,20 @@ Simple unique parameters are explained by mouseover. Complex parameters are expl
 	Example: "[3] Trade Routes [in all cities]"
 
 	Applicable to: Global, Tech, Civic, Building
+
+??? example  "No distance maintenance in cities"
+	Applicable to: Global, Civic
+
+??? example  "No foreign trade routes"
+	Applicable to: Global, Civic
+
+??? example  "Unlimited [specialist] specialists"
+	Example: "Unlimited [Merchant] specialists"
+
+	Applicable to: Global, Civic
+
+??? example  "Causes unhappiness in civilizations without this civic"
+	Applicable to: Global, Civic
 
 ??? example  "Prevents spread of non-state religions"
 	Applicable to: Global, Civic
@@ -2877,6 +2905,24 @@ Simple unique parameters are explained by mouseover. Complex parameters are expl
 
 	Applicable to: Unit, Promotion
 
+??? example  "Settling in a city provides [stats]"
+	Example: "Settling in a city provides [+1 Gold, +2 Production]"
+
+	Applicable to: Unit
+
+??? example  "Settling in a city provides [amount] XP to trained military units"
+	Example: "Settling in a city provides [3] XP to trained military units"
+
+	Applicable to: Unit
+
+??? example  "Can create a Great Work for [amount] Culture in a city"
+	Example: "Can create a Great Work for [3] Culture in a city"
+
+	Applicable to: Unit
+
+??? example  "Can attach to a military unit as a Warlord"
+	Applicable to: Unit
+
 ## UnitType uniques
 ??? example  "Will not be displayed in Civilopedia"
 	Supports conditionals that need only a Game as context and nothing else.
@@ -3777,6 +3823,11 @@ Simple unique parameters are explained by mouseover. Complex parameters are expl
 	Applicable to: ModOptions
 
 ??? example  "Uses Civ IV stack combat"
+	This unique does not support conditionals.
+
+	Applicable to: ModOptions
+
+??? example  "Uses Civ IV Great People"
 	This unique does not support conditionals.
 
 	Applicable to: ModOptions
