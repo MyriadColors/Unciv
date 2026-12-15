@@ -492,6 +492,13 @@ class WorkerAutomation(
         @Readonly fun isRemovable(terrain: Terrain): Boolean =
             potentialTileImprovements.containsKey(Constants.remove + terrain.name)
 
+        // A feature that damages the tile's stats (Civ IV Fallout: -3/-3/-3) is worth removing
+        // regardless of what improvement is already there - removal restores the tile and keeps it.
+        val removeDamagingFeature = if (isRemovable(lastTerrain) &&
+                (Automation.rankStatsValue(lastTerrain, civ) < 0 || lastTerrain.hasUnique(UniqueType.NullifyYields)))
+            potentialTileImprovements[Constants.remove + lastTerrain.name]
+        else null
+
         val resource = tile.getViewableResource(civ)
         val improvementForResource: TileImprovement? = when {
             resource == null -> null
@@ -512,7 +519,11 @@ class WorkerAutomation(
         // After gathering all the data, we conduct the hierarchy in one place
         val finalImprovement = when {
             bestBuildableImprovement != null && bestBuildableImprovement.isRoad() -> bestBuildableImprovement
-            
+
+            // Removing a damaging terrain feature restores the tile and keeps the current improvement,
+            // so "preserve improvements" and improvement ranking must not veto it.
+            tile.improvement != null && removeDamagingFeature != null -> removeDamagingFeature
+
             // For bonus resources we just want the highest-yield improvement, not necessarily the resource-yielding improvement
             improvementForResource != null && resource!!.resourceType != ResourceType.Bonus ->
                 if (improvementForResource == currentImprovement) removeNullifyYields else improvementForResource
@@ -537,10 +548,7 @@ class WorkerAutomation(
                     > getImprovementRanking(tile, unitView, bestBuildableImprovement, null, ignoreImprovements + potentialTileImprovements.values)
                 -> null // What we have is better, even if it's pillaged we should repair it
 
-            lastTerrain.let {
-                isRemovable(it) &&
-                    (Automation.rankStatsValue(it, civ) < 0 || it.hasUnique(UniqueType.NullifyYields))
-            } -> potentialTileImprovements[Constants.remove + lastTerrain.name]
+            removeDamagingFeature != null -> removeDamagingFeature
 
             else -> bestBuildableImprovement
         }
