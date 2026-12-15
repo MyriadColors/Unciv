@@ -135,7 +135,7 @@ class Civ4ReligionManager : IsPartOfGameInfoSerialization {
         return true
     }
 
-    fun endTurn(random: Random = Random.Default) {
+    fun endTurn(random: Random = civInfo.state.stateBasedRandom("Civ4ReligionManager.endTurn")) {
         if (civInfo.isInAnarchy()) return
 
         processPassiveSpread(random)
