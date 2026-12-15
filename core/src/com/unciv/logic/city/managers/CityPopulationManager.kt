@@ -143,6 +143,12 @@ class CityPopulationManager : IsPartOfGameInfoSerialization {
             city.cityStats.update()
         } else {
             autoAssignPopulation()
+            // autoAssignPopulation recalculates happiness. Growing can push local happiness below
+            // zero (Civ IV angry citizens), and those citizens must not keep working tiles.
+            if (getFreePopulation() < 0) {
+                unassignExtraPopulation()
+                city.cityStats.update()
+            }
         }
 
         if (city.civ.gameInfo.isReligionEnabled())
