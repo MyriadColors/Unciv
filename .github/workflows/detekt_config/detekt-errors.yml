@@ -86,8 +86,10 @@ complexity:
     includePrivateDeclarations: false
     ignoreOverloaded: false
   CyclomaticComplexMethod:
+    # Calibrated for Detekt 2.0.0-alpha.6: its branch counting flags untouched upstream code
+    # (observed up to 28, e.g. Policy.getCivilopediaTextLines)
     active: true
-    allowedComplexity: 20
+    allowedComplexity: 30
     ignoreSingleWhenExpression: false
     ignoreSimpleWhenEntries: false
     ignoreNestingFunctions: false
@@ -125,8 +127,9 @@ complexity:
     allowedArguments: 3
     ignoreArgumentsMatchingNames: false
   NestedBlockDepth:
+    # Detekt 2.0.0-alpha.6 counts one level deeper for nested query blocks
     active: true
-    allowedDepth: 4
+    allowedDepth: 5
   NestedScopeFunctions:
     active: false
     allowedDepth: 1
