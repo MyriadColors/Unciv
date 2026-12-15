@@ -199,9 +199,10 @@ class CityConquestFunctionsTest {
         CityConquestFunctions(smallCity).puppetCity(attackerCiv)
 
         // then
-        assertEquals(7, defenderCity.population.population)
-        assertEquals(14, largeCity.population.population)
-        assertEquals(3, smallCity.population.population)
+        // Cities keep half their population when captured (as in Civ V, CvPlayer::acquireCity)
+        assertEquals(5, defenderCity.population.population)
+        assertEquals(10, largeCity.population.population)
+        assertEquals(2, smallCity.population.population)
     }
 
     @Test

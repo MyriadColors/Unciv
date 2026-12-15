@@ -348,7 +348,7 @@ class CountableTests {
 
     @Test
     fun testFilteredCitiesByCivsFollowingOurReligionCountable() {
-        setupModdedGame(withCiv = false)
+        setupModdedGame(withCiv = false, civVMode = true)
         val foundingCiv = game.addCiv()
         val otherCiv = game.addCiv()
         val religion = game.addReligion(foundingCiv)

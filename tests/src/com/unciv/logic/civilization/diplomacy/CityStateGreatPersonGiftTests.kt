@@ -1,5 +1,6 @@
 package com.unciv.logic.civilization.diplomacy
 
+import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.TestGame
 import org.junit.Assert.assertEquals
@@ -9,12 +10,20 @@ import org.junit.runner.RunWith
 
 @RunWith(BaseTestRunner::class)
 class CityStateGreatPersonGiftTests {
+    /**
+     * BasicSquare is a Civ IV ruleset and has no Great Admiral, so build the water Great Person
+     * the gift logic needs on top of an existing water unit type.
+     */
+    private fun TestGame.createWaterGreatPerson(): BaseUnit =
+        createBaseUnit("Submarine", "Great Person - [Naval]", "Unbuildable", "Cannot attack", "Uncapturable")
+
     @Test
     fun `landlocked civ is not gifted a water Great Person`() {
         val game = TestGame()
         game.makeHexagonalMap(4)
+        val waterGreatPerson = game.createWaterGreatPerson()
         game.ruleset.units.entries.removeIf {
-            it.value.isGreatPerson && it.key !in setOf("Great Admiral", "Great Engineer")
+            it.value.isGreatPerson && it.key !in setOf(waterGreatPerson.name, "Great Engineer")
         }
 
         val patron = game.addCiv()
@@ -33,8 +42,9 @@ class CityStateGreatPersonGiftTests {
     fun `water Great Person gift spawns at a coastal city even when a landlocked city is closer`() {
         val game = TestGame()
         game.makeHexagonalMap(6)
+        val waterGreatPerson = game.createWaterGreatPerson()
         game.ruleset.units.entries.removeIf {
-            it.value.isGreatPerson && it.key != "Great Admiral"
+            it.value.isGreatPerson && it.key != waterGreatPerson.name
         }
 
         // Make (-3, 0) coastal by turning its neighbor (-4, 0) into Coast
@@ -52,8 +62,8 @@ class CityStateGreatPersonGiftTests {
         assertTrue(coastalCity.isNaval())
         cityState.cityStateFunctions.giveGreatPersonToPatron(patron)
 
-        val admiral = patron.units.getCivUnits().single()
-        assertEquals("Great Admiral", admiral.name)
-        assertEquals(coastalCity.getCenterTile(), admiral.getTile())
+        val gifted = patron.units.getCivUnits().single()
+        assertEquals(waterGreatPerson.name, gifted.name)
+        assertEquals(coastalCity.getCenterTile(), gifted.getTile())
     }
 }

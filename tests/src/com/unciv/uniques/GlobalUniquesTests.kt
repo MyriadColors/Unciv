@@ -721,8 +721,8 @@ class GlobalUniquesTests {
         val unadoptedPolicy = game.createPolicy()
         game.createPolicyBranch(policy = adoptedPolicy)
         game.createPolicyBranch(policy = unadoptedPolicy)
-        val adoptedBelief = game.createBelief()
-        val unadoptedBelief = game.createBelief()
+        val adoptedBelief = game.createBelief(BeliefType.Follower)
+        val unadoptedBelief = game.createBelief(BeliefType.Follower)
         // Policy
         civInfo.policies.run {
             freePolicies++
@@ -738,11 +738,9 @@ class GlobalUniquesTests {
             add("<if no Civilization has adopted [${unadoptedPolicy.name}]>" to 1)
             add("<if no Civilization has adopted [${adoptedPolicy.name}]>" to 0)
             add("<if no Civilization has adopted [Not A Policy]>" to 1)
-            if (!civInfo.gameInfo.ruleset.modOptions.uniques.contains("Uses Civ IV Religion")) {
-                add("<if no Civilization has adopted [${unadoptedBelief.name}]>" to 1)
-                add("<if no Civilization has adopted [${adoptedBelief.name}]>" to 0)
-                add("<if no Civilization has adopted [Not A Belief]>" to 1)
-            }
+            add("<if no Civilization has adopted [${unadoptedBelief.name}]>" to 1)
+            add("<if no Civilization has adopted [${adoptedBelief.name}]>" to 0)
+            add("<if no Civilization has adopted [Not A Belief]>" to 1)
         }
         Assert.assertEquals(civInfo.gold, 0)
         for ((test, expected) in tests) {

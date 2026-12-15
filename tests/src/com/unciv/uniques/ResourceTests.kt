@@ -211,6 +211,8 @@ class ResourceTests {
         tile.resourceAmount = 1
         tile.setImprovement("Farm")
         city.population.addPopulation(5) // Add population, since the tile needs to be worked
+        // Growing can leave angry citizens in a Civ IV local-happiness city, and they may not pick this tile
+        city.workTile(tile)
         val building = game.createBuilding("[300]% of [Food] from every [Farm] in the city added to [Iron]")
         city.cityConstructions.addBuilding(building)
         assertEquals(3, city.getAvailableResourceAmount("Iron"))

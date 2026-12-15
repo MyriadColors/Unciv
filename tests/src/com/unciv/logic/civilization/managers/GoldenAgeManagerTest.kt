@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 @RunWith(BaseTestRunner::class)
 class GoldenAgeManagerTest {
 
-    val testGame = TestGame()
+    val testGame = TestGame(civVMode = true)
     val civ = testGame.addCiv()
     val goldenAgeManager = GoldenAgeManager()
 

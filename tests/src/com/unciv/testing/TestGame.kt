@@ -68,6 +68,10 @@ class TestGame(vararg addGlobalUniques: String, forUITesting: Boolean = false, c
         if (civVMode) {
             ruleset.modOptions.useCiv4LocalHappiness = false
             ruleset.modOptions.useCiv4CultureBorders = false
+            // Upstream tests written for Civ V semantics: drop the Civ IV managers BasicSquare enables.
+            ruleset.modOptions.uniques.removeAll(
+                setOf("Uses Civ IV Great People", "Uses Civ IV Religion")
+            )
             for (typeName in listOf("Cultured", "Maritime", "Mercantile", "Militaristic", "Religious")) {
                 if (!ruleset.cityStateTypes.containsKey(typeName)) {
                     ruleset.cityStateTypes[typeName] = CityStateType().apply {
