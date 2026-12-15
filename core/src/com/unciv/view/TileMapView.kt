@@ -4,7 +4,6 @@ import com.badlogic.gdx.math.Vector2
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.GridCoord
 import com.unciv.logic.map.GridMath
-import com.unciv.logic.map.NeighborDirection
 import com.unciv.logic.map.TileMap
 import com.unciv.logic.map.tile.Tile
 import com.unciv.logic.map.toGridCoord
@@ -44,26 +43,12 @@ class TileMapView(private val tileMap: TileMap,
     // These are really only used for borders so IDK
     @Readonly fun getLeftSharedNeighbor(tile: TileView, neighbor: TileView): TileView? {
         val dir = tileMap.getNeighborDirection(tile.unwrap(), neighbor.unwrap()) ?: return null
-        val leftDir = when (dir) {
-            NeighborDirection.North -> NeighborDirection.West
-            NeighborDirection.East -> NeighborDirection.North
-            NeighborDirection.South -> NeighborDirection.East
-            NeighborDirection.West -> NeighborDirection.South
-            else -> return null
-        }
-        return tileMap.getNeighborTile(tile.unwrap(), leftDir)?.toViewIfExplored()
+        return tileMap.getNeighborTile(tile.unwrap(), dir.turned(-1))?.toViewIfExplored()
     }
 
     @Readonly fun getRightSharedNeighbor(tile: TileView, neighbor: TileView): TileView? {
         val dir = tileMap.getNeighborDirection(tile.unwrap(), neighbor.unwrap()) ?: return null
-        val rightDir = when (dir) {
-            NeighborDirection.North -> NeighborDirection.East
-            NeighborDirection.East -> NeighborDirection.South
-            NeighborDirection.South -> NeighborDirection.West
-            NeighborDirection.West -> NeighborDirection.North
-            else -> return null
-        }
-        return tileMap.getNeighborTile(tile.unwrap(), rightDir)?.toViewIfExplored()
+        return tileMap.getNeighborTile(tile.unwrap(), dir.turned(1))?.toViewIfExplored()
     }
 
     @Readonly fun getNeighborTilePositionAsWorldCoords(tile: TileView, neighbor: TileView): Vector2 =

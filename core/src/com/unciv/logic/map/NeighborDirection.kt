@@ -14,6 +14,16 @@ enum class NeighborDirection(val dx: Int, val dy: Int, val isCardinal: Boolean) 
 
     val offset: GridCoord get() = GridCoord.of(dx, dy)
 
+    /**
+     * The direction [steps] positions away in clockwise order (negative is counter-clockwise).
+     * E.g. on a square grid, [North].turned(1) is [NorthEast] and [North].turned(-1) is [NorthWest].
+     */
+    @Pure
+    fun turned(steps: Int): NeighborDirection {
+        val all = entries
+        return all[Math.floorMod(ordinal + steps, all.size)]
+    }
+
     companion object {
         val cardinals = entries.filter { it.isCardinal }
 
