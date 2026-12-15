@@ -165,3 +165,15 @@ The following Civ IV systems are implemented and verified in `core/` and `androi
 3. **Naval Transports Carrying Land Units** (high AI complexity; best tackled as a dedicated movement/AI epic).
 4. **Vassal States & Capitulation** (clean diplomacy/war expansion).
 5. **Civ IV Espionage → Corporations → Apostolic Palace & UN** (*Beyond the Sword* endgame suite).
+
+---
+
+## 5. Known Gaps After the `dev check` Remediation
+
+The `./dev check` gate is green as of the fixes below. The following items were intentionally left out of that pass and remain open:
+
+- **First Strikes are deterministic, not chances.** `Battle.takeDamage` treats `[amount] First Strikes` as guaranteed pre-rounds, and Civ IV's actual "first strike chance" model is not implemented. `Longbowman` and `Skirmisher` now carry `[1] First Strikes`; `Drill I/II`, *Flanking II* and *Formation* still keep their first-strike/immunity comments without uniques because a chance model would be needed to express them faithfully.
+- **Fallout has no tech gate.** `Remove Fallout` can always be built (matching its intended Civ IV behavior); the earlier `techRequired: Ecology` was removed together with the worker-automation tests that assume it.
+- **Angry citizens only re-evaluate on population change.** `CityPopulationManager.addPopulation` now unassigns tiles when local happiness drops below zero, but happiness changes from losing a luxury or a building still rely on the existing deferred `reassignPopulation` path. Enforcing the `worked + specialists <= population - angryCitizens` invariant on every `CityStats.update` remains a possible follow-up.
+- **Upstream parity audit.** `git diff 5.0.7..HEAD -- core/` should be reviewed for other silently dropped upstream fixes. Two were found and restored here: the water-Great-Person coastal-city placement (#16225) and the captured-city population expectation (#16078).
+- **`TestGame(civVMode = true)` scope.** It currently disables Civ IV local happiness, culture borders, religion and great-people modes. Consider including `Uses Civ IV Civics` / `City Health` if a future upstream test requires them.
