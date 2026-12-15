@@ -508,7 +508,6 @@
 	{
 		"name": "Remove Fallout",
 		"turnsToBuild": 2,
-		"techRequired": "Ecology",
 		// Has no tech requirements as it can always be built
 		"uniques": [
 			"Can be built outside your borders",

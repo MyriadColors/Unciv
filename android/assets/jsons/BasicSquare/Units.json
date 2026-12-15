@@ -159,7 +159,7 @@
 		"uniques": [
 			"Can upgrade to [Rifleman]",
 			"Only available <after discovering [Archery]>",
-			// +1 First Strike
+			"[1] First Strikes",
 			"[+25]% Strength <when fighting in [Hill] tiles> <when defending>",
 			"[+25]% Strength <when fighting in [City center] tiles> <when defending>"
 		],
@@ -1543,7 +1543,7 @@
 		"uniques": [
 			"Can upgrade to [Longbowman]",
 			"Never appears as a Barbarian unit",
-			// TODO: 1-2 first strikes
+			"[1] First Strikes",
 			"[+50]% Strength <when fighting in [City center] tiles> <when defending>",
 			"[+25]% Strength <when fighting in [Hill] tiles> <when defending>",
 			"Can upgrade to [Crossbowman]",
